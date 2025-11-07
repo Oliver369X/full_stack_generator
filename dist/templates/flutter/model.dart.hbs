@@ -1,0 +1,45 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part '{{snakeCase}}.g.dart';
+
+@JsonSerializable()
+class {{className}} {
+  {{#each attributes}}
+  {{#if isId}}
+  @JsonKey(name: '{{jsonName}}')
+  final {{dartType}}? {{camelCase}};
+  {{else}}
+  @JsonKey(name: '{{jsonName}}')
+  final {{dartType}}{{#if isNullable}}?{{/if}} {{camelCase}};
+  {{/if}}
+  {{/each}}
+
+  {{className}}({
+    {{#each attributes}}
+    {{#if isRequired}}required {{/if}}this.{{camelCase}},
+    {{/each}}
+  });
+
+  factory {{className}}.fromJson(Map<String, dynamic> json) => _${{className}}FromJson(json);
+  
+  Map<String, dynamic> toJson() => _${{className}}ToJson(this);
+
+  {{className}} copyWith({
+    {{#each attributes}}
+    {{dartType}}{{#if isNullable}}?{{/if}}? {{camelCase}},
+    {{/each}}
+  }) {
+    return {{className}}(
+      {{#each attributes}}
+      {{camelCase}}: {{camelCase}} ?? this.{{camelCase}},
+      {{/each}}
+    );
+  }
+
+  @override
+  String toString() {
+    return '{{className}}({{#each attributes}}{{camelCase}}: ${{camelCase}}{{#unless @last}}, {{/unless}}{{/each}})';
+  }
+}
+
+

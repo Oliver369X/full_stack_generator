@@ -1,0 +1,24 @@
+class AppConfig {
+  // API Base URL
+  static const String baseUrl = '{{baseUrl}}';
+  
+  // API Endpoints
+  {{#each endpoints}}
+  static const String {{camelCase}}Endpoint = '{{path}}';
+  {{/each}}
+  
+  // Timeout
+  static const Duration connectionTimeout = Duration(seconds: 30);
+  static const Duration receiveTimeout = Duration(seconds: 30);
+  
+  // App Info
+  static const String appName = '{{appName}}';
+  static const String appVersion = '{{appVersion}}';
+  
+  {{#if includeAuth}}
+  // Auth
+  static const String tokenKey = 'auth_token';
+  {{/if}}
+}
+
+

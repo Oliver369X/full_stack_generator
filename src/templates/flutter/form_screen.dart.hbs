@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+import '../models/{{snakeCase}}.dart';
+import '../services/{{snakeCase}}_service.dart';
+import '../services/api_service.dart';
+
+class {{className}}Screen extends StatefulWidget {
+  final {{modelClassName}}? item;
+
+  const {{className}}Screen({super.key, this.item});
+
+  @override
+  State<{{className}}Screen> createState() => _{{className}}ScreenState();
+}
+
+class _{{className}}ScreenState extends State<{{className}}Screen> {
+  final _formKey = GlobalKey<FormState>();
+  final {{className}}Service _service = {{className}}Service(ApiService());
+  bool _isLoading = false;
+
+  {{#each attributes}}
+  {{#if (eq inputType 'text')}}
+  final TextEditingController _{{camelCase}}Controller = TextEditingController();
+  {{else if (eq inputType 'number')}}
+  final TextEditingController _{{camelCase}}Controller = TextEditingController();
+  {{else if (eq inputType 'checkbox')}}
+  bool _{{camelCase}} = false;
+  {{else if (eq inputType 'date')}}
+  DateTime? _{{camelCase}};
+  {{/if}}
+  {{/each}}
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.item != null) {
+      _loadData();
+    }
+  }
+
+  void _loadData() {
+    {{#each attributes}}
+    {{#if (eq inputType 'text')}}
+    _{{camelCase}}Controller.text = widget.item!.{{camelCase}}?.toString() ?? '';
+    {{else if (eq inputType 'number')}}
+    _{{camelCase}}Controller.text = widget.item!.{{camelCase}}?.toString() ?? '';
+    {{else if (eq inputType 'checkbox')}}
+    _{{camelCase}} = widget.item!.{{camelCase}} ?? false;
+    {{else if (eq inputType 'date')}}
+    _{{camelCase}} = widget.item!.{{camelCase}};
+    {{/if}}
+    {{/each}}
+  }
+
+  @override
+  void dispose() {
+    {{#each attributes}}
+    {{#if (eq inputType 'text')}}
+    _{{camelCase}}Controller.dispose();
+    {{else if (eq inputType 'number')}}
+    _{{camelCase}}Controller.dispose();
+    {{/if}}
+    {{/each}}
+    super.dispose();
+  }
+
+  Future<void> _saveData() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final item = {{modelClassName}}(
+        {{idField}}: widget.item?.{{idField}},
+        {{#each attributes}}
+        {{#if (eq inputType 'text')}}
+        {{camelCase}}: _{{camelCase}}Controller.text{{#if isRequired}}{{else}}.isEmpty ? null : _{{camelCase}}Controller.text{{/if}},
+        {{else if (eq inputType 'number')}}
+        {{camelCase}}: {{#if (eq dartType 'int')}}int.tryParse(_{{camelCase}}Controller.text){{else if (eq dartType 'double')}}double.tryParse(_{{camelCase}}Controller.text){{/if}},
+        {{else if (eq inputType 'checkbox')}}
+        {{camelCase}}: _{{camelCase}},
+        {{else if (eq inputType 'date')}}
+        {{camelCase}}: _{{camelCase}},
+        {{/if}}
+        {{/each}}
+      );
+
+      if (widget.item == null) {
+        await _service.create(item);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('{{singularTitle}} creado exitosamente')),
+          );
+        }
+      } else {
+        await _service.update(widget.item!.{{idField}}!, item);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('{{singularTitle}} actualizado exitosamente')),
+          );
+        }
+      }
+
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.item == null ? 'Nuevo {{singularTitle}}' : 'Editar {{singularTitle}}'),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    {{#each attributes}}
+                    {{#if (eq inputType 'text')}}
+                    TextFormField(
+                      controller: _{{camelCase}}Controller,
+                      decoration: const InputDecoration(
+                        labelText: '{{label}}',
+                        border: OutlineInputBorder(),
+                      ),
+                      {{#if isRequired}}
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Por favor ingrese {{label}}';
+                        }
+                        return null;
+                      },
+                      {{/if}}
+                    ),
+                    const SizedBox(height: 16),
+                    {{else if (eq inputType 'number')}}
+                    TextFormField(
+                      controller: _{{camelCase}}Controller,
+                      decoration: const InputDecoration(
+                        labelText: '{{label}}',
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.number,
+                      {{#if isRequired}}
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Por favor ingrese {{label}}';
+                        }
+                        {{#if (eq dartType 'int')}}
+                        if (int.tryParse(value) == null) {
+                          return 'Por favor ingrese un número válido';
+                        }
+                        {{else if (eq dartType 'double')}}
+                        if (double.tryParse(value) == null) {
+                          return 'Por favor ingrese un número válido';
+                        }
+                        {{/if}}
+                        return null;
+                      },
+                      {{/if}}
+                    ),
+                    const SizedBox(height: 16),
+                    {{else if (eq inputType 'checkbox')}}
+                    SwitchListTile(
+                      title: const Text('{{label}}'),
+                      value: _{{camelCase}},
+                      onChanged: (value) {
+                        setState(() {
+                          _{{camelCase}} = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    {{else if (eq inputType 'date')}}
+                    ListTile(
+                      title: const Text('{{label}}'),
+                      subtitle: Text(_{{camelCase}} != null 
+                          ? '${_{{camelCase}}!.day}/${_{{camelCase}}!.month}/${_{{camelCase}}!.year}'
+                          : 'No seleccionado'),
+                      trailing: const Icon(Icons.calendar_today),
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: _{{camelCase}} ?? DateTime.now(),
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2100),
+                        );
+                        if (date != null) {
+                          setState(() {
+                            _{{camelCase}} = date;
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    {{/if}}
+                    {{/each}}
+                    const SizedBox(height: 32),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _saveData,
+                        child: Text(
+                          widget.item == null ? 'Crear' : 'Actualizar',
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+

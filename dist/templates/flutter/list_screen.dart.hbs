@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import '../models/{{snakeCase}}.dart';
+import '../services/{{snakeCase}}_service.dart';
+import '../services/api_service.dart';
+import '{{snakeCase}}_detail_screen.dart';
+import '{{snakeCase}}_form_screen.dart';
+
+class {{className}}ListScreen extends StatefulWidget {
+  const {{className}}ListScreen({super.key});
+
+  @override
+  State<{{className}}ListScreen> createState() => _{{className}}ListScreenState();
+}
+
+class _{{className}}ListScreenState extends State<{{className}}ListScreen> {
+  final {{className}}Service _service = {{className}}Service(ApiService());
+  List<{{modelClassName}}> _items = [];
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final items = await _service.getAll();
+      setState(() {
+        _items = items;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _navigateToDetail({{modelClassName}} item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => {{className}}DetailScreen(item: item),
+      ),
+    ).then((_) => _loadData());
+  }
+
+  void _navigateToForm({{modelClassName}}? item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => {{className}}FormScreen(item: item),
+      ),
+    ).then((_) => _loadData());
+  }
+
+  Future<void> _deleteItem({{idType}} id) async {
+    try {
+      await _service.delete(id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('{{singularName}} eliminado exitosamente')),
+      );
+      _loadData();
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al eliminar: $e')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('{{pluralTitle}}'),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+      ),
+      body: _buildBody(),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _navigateToForm(),
+        tooltip: 'Agregar {{singularName}}',
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            Text(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadData,
+              child: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_items.isEmpty) {
+      return const Center(
+        child: Text('No hay {{pluralName}} registrados'),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: ListView.builder(
+        itemCount: _items.length,
+        padding: const EdgeInsets.all(8),
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          return Card(
+            child: ListTile(
+              title: Text(item.{{titleField}} ?? 'Sin nombre'),
+              {{#if hasSubtitleField}}
+              subtitle: Text(item.{{subtitleField}}?.toString() ?? ''),
+              {{/if}}
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _navigateToForm(item),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Confirmar eliminación'),
+                          content: const Text('¿Estás seguro de eliminar este registro?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Cancelar'),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                _deleteItem(item.{{idField}}!);
+                              },
+                              child: const Text('Eliminar'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              onTap: () => _navigateToDetail(item),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+

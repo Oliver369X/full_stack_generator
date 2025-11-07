@@ -1,0 +1,68 @@
+import 'package:dio/dio.dart';
+import '../config/app_config.dart';
+import '../models/{{snakeCase}}.dart';
+import 'api_service.dart';
+
+class {{className}}Service {
+  final ApiService _apiService;
+
+  {{className}}Service(this._apiService);
+
+  // Obtener todos los registros
+  Future<List<{{modelClassName}}>> getAll() async {
+    try {
+      final response = await _apiService.get(AppConfig.{{camelCase}}Endpoint);
+      final List<dynamic> data = response.data;
+      return data.map((json) => {{modelClassName}}.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('Error al obtener {{pluralName}}: $e');
+    }
+  }
+
+  // Obtener un registro por ID
+  Future<{{modelClassName}}> getById({{idType}} id) async {
+    try {
+      final response = await _apiService.get('${AppConfig.{{camelCase}}Endpoint}/$id');
+      return {{modelClassName}}.fromJson(response.data);
+    } catch (e) {
+      throw Exception('Error al obtener {{singularName}}: $e');
+    }
+  }
+
+  // Crear un nuevo registro
+  Future<{{modelClassName}}> create({{modelClassName}} {{camelCase}}) async {
+    try {
+      final response = await _apiService.post(
+        AppConfig.{{camelCase}}Endpoint,
+        data: {{camelCase}}.toJson(),
+      );
+      return {{modelClassName}}.fromJson(response.data);
+    } catch (e) {
+      throw Exception('Error al crear {{singularName}}: $e');
+    }
+  }
+
+  // Actualizar un registro existente
+  Future<{{modelClassName}}> update({{idType}} id, {{modelClassName}} {{camelCase}}) async {
+    try {
+      final response = await _apiService.put(
+        '${AppConfig.{{camelCase}}Endpoint}/$id',
+        data: {{camelCase}}.toJson(),
+      );
+      return {{modelClassName}}.fromJson(response.data);
+    } catch (e) {
+      throw Exception('Error al actualizar {{singularName}}: $e');
+    }
+  }
+
+  // Eliminar un registro
+  Future<void> delete({{idType}} id) async {
+    try {
+      await _apiService.delete('${AppConfig.{{camelCase}}Endpoint}/$id');
+    } catch (e) {
+      throw Exception('Error al eliminar {{singularName}}: $e');
+    }
+  }
+}
+
+

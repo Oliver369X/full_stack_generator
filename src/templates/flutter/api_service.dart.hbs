@@ -1,0 +1,93 @@
+import 'package:dio/dio.dart';
+{{#if includeAuth}}
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+{{/if}}
+import '../config/app_config.dart';
+
+class ApiService {
+  late final Dio _dio;
+  {{#if includeAuth}}
+  final _storage = const FlutterSecureStorage();
+  {{/if}}
+
+  ApiService() {
+    _dio = Dio(BaseOptions(
+      baseUrl: AppConfig.baseUrl,
+      connectTimeout: AppConfig.connectionTimeout,
+      receiveTimeout: AppConfig.receiveTimeout,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ));
+
+    // Interceptores
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        {{#if includeAuth}}
+        // Agregar token si existe
+        final token = await _storage.read(key: AppConfig.tokenKey);
+        if (token != null) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        {{/if}}
+        return handler.next(options);
+      },
+      onError: (error, handler) {
+        // Manejo global de errores
+        print('Error en la petición: ${error.message}');
+        return handler.next(error);
+      },
+    ));
+  }
+
+  // GET request
+  Future<Response> get(String path, {Map<String, dynamic>? queryParameters}) async {
+    try {
+      return await _dio.get(path, queryParameters: queryParameters);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // POST request
+  Future<Response> post(String path, {dynamic data}) async {
+    try {
+      return await _dio.post(path, data: data);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // PUT request
+  Future<Response> put(String path, {dynamic data}) async {
+    try {
+      return await _dio.put(path, data: data);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // DELETE request
+  Future<Response> delete(String path) async {
+    try {
+      return await _dio.delete(path);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  {{#if includeAuth}}
+  // Guardar token
+  Future<void> saveToken(String token) async {
+    await _storage.write(key: AppConfig.tokenKey, value: token);
+  }
+
+  // Eliminar token
+  Future<void> deleteToken() async {
+    await _storage.delete(key: AppConfig.tokenKey);
+  }
+  {{/if}}
+}
+
+

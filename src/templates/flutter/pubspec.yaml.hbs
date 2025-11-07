@@ -1,0 +1,46 @@
+name: {{projectName}}
+description: {{description}}
+publish_to: 'none'
+version: {{version}}
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # HTTP client optimizado
+  dio: ^5.4.0
+  
+  # Gestión de estados (opcional)
+  provider: ^6.1.1
+  
+  # JSON serialization
+  json_annotation: ^4.8.1
+  
+  # Storage local
+  shared_preferences: ^2.2.2
+  
+  # UI Components
+  cupertino_icons: ^1.0.6
+  
+  # Utils
+  intl: ^0.18.1
+  
+  {{#if includeAuth}}
+  # JWT Authentication
+  flutter_secure_storage: ^9.0.0
+  {{/if}}
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  json_serializable: ^6.7.1
+  build_runner: ^2.4.7
+
+flutter:
+  uses-material-design: true
+
+
