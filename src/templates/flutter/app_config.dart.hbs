@@ -4,7 +4,7 @@ class AppConfig {
   
   // API Endpoints
   {{#each endpoints}}
-  static const String {{camelCase}}Endpoint = '{{path}}';
+  static const String {{this.camelCaseName}}Endpoint = '{{this.path}}';
   {{/each}}
   
   // Timeout
@@ -13,7 +13,7 @@ class AppConfig {
   
   // App Info
   static const String appName = '{{appName}}';
-  static const String appVersion = '{{appVersion}}';
+  static const String appVersion = '1.0.0';
   
   {{#if includeAuth}}
   // Auth

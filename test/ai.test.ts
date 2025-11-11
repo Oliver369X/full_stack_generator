@@ -14,7 +14,7 @@ describe('AI Content Generation API', () => {
     // require('dotenv').config(); // Descomenta si usas dotenv
     // Asegúrate de que estas variables de entorno estén disponibles en tu entorno de prueba
     process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyCzS46fN_OcC28C80j0nsciVnD6n1UdocI'; // Usa una clave real o una mock
-    process.env.GEMINI_MODEL = 'gemini-2.5-pro-preview-03-25'; // Establecer el modelo para los tests
+    process.env.GEMINI_MODEL = 'gemini-2.5-pro'; // Establecer el modelo para los tests
 
     console.log('DEBUG TEST: En beforeAll - process.env.GEMINI_API_KEY:', process.env.GEMINI_API_KEY ? '*****' : 'NO CONFIGURADA');
     console.log('DEBUG TEST: En beforeAll - process.env.GEMINI_MODEL:', process.env.GEMINI_MODEL);

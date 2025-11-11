@@ -1,7 +1,13 @@
-# Server configuration
-server.port=8080
+# ============================================================================
+# Configuración de Aplicación Empresarial - {{projectName}}
+# ============================================================================
 
-# Database configuration
+# Server Configuration
+server.port=8080
+server.compression.enabled=true
+server.compression.mime-types=text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+
+# Database Configuration
 {{#if (eq databaseType "h2")}}
 spring.datasource.url=jdbc:h2:mem:testdb
 spring.datasource.driver-class-name=org.h2.Driver
@@ -11,58 +17,126 @@ spring.h2.console.enabled=true
 spring.h2.console.path=/h2-console
 {{/if}}
 {{#if (eq databaseType "postgresql")}}
+# PostgreSQL Configuration
 spring.datasource.url=jdbc:postgresql://localhost:5432/{{projectName}}
 spring.datasource.username=postgres
-spring.datasource.password=password
+spring.datasource.password=postgres
 spring.datasource.driver-class-name=org.postgresql.Driver
+
+# Connection Pool Configuration (HikariCP)
+spring.datasource.hikari.maximum-pool-size=10
+spring.datasource.hikari.minimum-idle=5
+spring.datasource.hikari.connection-timeout=30000
+spring.datasource.hikari.idle-timeout=600000
+spring.datasource.hikari.max-lifetime=1800000
+spring.datasource.hikari.leak-detection-threshold=60000
 {{/if}}
 {{#if (eq databaseType "mysql")}}
-spring.datasource.url=jdbc:mysql://localhost:3306/{{projectName}}
+spring.datasource.url=jdbc:mysql://localhost:3306/{{projectName}}?useSSL=false&serverTimezone=UTC
 spring.datasource.username=root
 spring.datasource.password=password
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# Connection Pool Configuration (HikariCP)
+spring.datasource.hikari.maximum-pool-size=10
+spring.datasource.hikari.minimum-idle=5
+spring.datasource.hikari.connection-timeout=30000
 {{/if}}
 
-# JPA configuration
+# JPA/Hibernate Configuration
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.use_sql_comments=true
+spring.jpa.properties.hibernate.jdbc.batch_size=20
+spring.jpa.properties.hibernate.order_inserts=true
+spring.jpa.properties.hibernate.order_updates=true
+spring.jpa.open-in-view=false
+
 {{#if (eq databaseType "h2")}}
 spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
 {{/if}}
 {{#if (eq databaseType "postgresql")}}
 spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+# Configuración de Timezone para Bolivia/LatAm
+spring.jpa.properties.hibernate.jdbc.time_zone=America/La_Paz
 {{/if}}
 {{#if (eq databaseType "mysql")}}
 spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect
+spring.jpa.properties.hibernate.jdbc.time_zone=UTC
 {{/if}}
 
-# Logging
-logging.level.org.springframework.web=DEBUG
+# Logging Configuration (Producción)
+logging.level.root=INFO
+logging.level.{{packageName}}=DEBUG
+logging.level.org.springframework.web=INFO
 logging.level.org.hibernate.SQL=DEBUG
 logging.level.org.hibernate.type.descriptor.sql.BasicBinder=TRACE
-logging.level.{{packageName}}=DEBUG
 
-# Validation Configuration
+# Log file configuration
+logging.file.name=logs/application.log
+logging.file.max-size=10MB
+logging.file.max-history=30
+logging.pattern.file=%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n
+logging.pattern.console=%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n
+
+# Exception Handling
 spring.mvc.throw-exception-if-no-handler-found=true
 spring.web.resources.add-mappings=false
+server.error.include-message=always
+server.error.include-binding-errors=always
+server.error.include-stacktrace=on_param
 
-# Jackson Configuration
+# Jackson JSON Configuration
 spring.jackson.serialization.write-dates-as-timestamps=false
+spring.jackson.serialization.indent-output=true
 spring.jackson.time-zone=UTC
+spring.jackson.default-property-inclusion=non_null
+
+# CORS Configuration (Aplicaciones Empresariales)
+spring.web.cors.allowed-origins=http://localhost:3000,http://localhost:5173,http://192.168.*.*
+spring.web.cors.allowed-methods=GET,POST,PUT,DELETE,OPTIONS,PATCH
+spring.web.cors.allowed-headers=*
+spring.web.cors.allow-credentials=true
+spring.web.cors.max-age=3600
 
 # Cache Configuration
 spring.cache.type=simple
-spring.cache.cache-names=users,products,orders
+spring.cache.cache-names=users,products,orders,entities
 
-# Actuator Configuration (for health checks)
-management.endpoints.web.exposure.include=health,info
-management.endpoint.health.show-details=when-authorized
+# Multipart/File Upload Configuration
+spring.servlet.multipart.enabled=true
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=10MB
+
+# Actuator Configuration (Monitoreo Empresarial)
+management.endpoints.web.exposure.include=health,metrics,info,prometheus
+management.endpoint.health.show-details=always
+management.endpoint.health.probes.enabled=true
+management.health.livenessstate.enabled=true
+management.health.readinessstate.enabled=true
+management.metrics.export.prometheus.enabled=true
+
+# Application Info
+info.app.name={{projectName}}
+info.app.description=Aplicación empresarial generada automáticamente
+info.app.version=1.0.0
+info.app.encoding=@project.build.sourceEncoding@
+info.app.java.version=@java.version@
 
 {{#if includeSwagger}}
-# Swagger configuration
-springdoc.api-docs.path=/api-docs
+# Swagger/OpenAPI Configuration
+springdoc.api-docs.path=/v3/api-docs
 springdoc.swagger-ui.path=/swagger-ui.html
 springdoc.swagger-ui.enabled=true
+springdoc.swagger-ui.operations-sorter=method
+springdoc.swagger-ui.tags-sorter=alpha
+springdoc.show-actuator=true
+{{/if}}
+
+{{#if includeSecurity}}
+# Security Configuration
+spring.security.user.name=admin
+spring.security.user.password=admin123
 {{/if}}
 

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/{{snakeCase}}.dart';
+import '../models/{{this.snakeCase}}.dart';
 
 class {{className}}DetailScreen extends StatelessWidget {
   final {{modelClassName}} item;
@@ -22,7 +22,7 @@ class {{className}}DetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 {{#each attributes}}
-                _buildField('{{label}}', item.{{camelCase}}?.toString() ?? 'N/A'),
+                _buildField('{{this.label}}', item.{{this.camelCase}}?.toString() ?? 'N/A'),
                 {{#unless @last}}const Divider(),{{/unless}}
                 {{/each}}
               ],

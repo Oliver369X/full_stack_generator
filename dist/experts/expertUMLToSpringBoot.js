@@ -88,7 +88,7 @@ Genera código limpio, funcional y siguiendo las mejores prácticas de Spring Bo
                 { category: generative_ai_1.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: generative_ai_1.HarmBlockThreshold.BLOCK_NONE },
                 { category: generative_ai_1.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: generative_ai_1.HarmBlockThreshold.BLOCK_NONE },
             ];
-            const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-flash-latest';
+            const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-pro';
             console.log(`expertUMLToSpringBoot: Usando el modelo Gemini: ${modelName}`);
             const model = genAI.getGenerativeModel({ model: modelName, generationConfig, safetySettings });
             // Preparar el prompt con el diagrama UML y configuración

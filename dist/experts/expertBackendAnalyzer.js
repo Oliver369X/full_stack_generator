@@ -484,7 +484,7 @@ exports.expertBackendAnalyzer.deepAnalysisWithAI = async function (entityFiles, 
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
     const genAI = new generative_ai_1.GoogleGenerativeAI(GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({
-        model: 'gemini-1.5-flash-latest',
+        model: 'gemini-2.5-pro',
         generationConfig: {
             temperature: 0.1,
             maxOutputTokens: 8192,

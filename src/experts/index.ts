@@ -10,5 +10,8 @@ export * from './expertDiagramEditor';
 export * from './expertImageToSpringBoot';
 export * from './expertBackendAnalyzer';
 export * from './expertFlutterGenerator';
+export * from './expertFlutterCodeFixer';
+export * from './expertFlutterCodeFixerV2';
+export * from './expertFlutterUIDesigner';
 export * from './expertDBDesigner';
 export * from './expertOrchestratorV2'; 

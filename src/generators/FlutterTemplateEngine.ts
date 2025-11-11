@@ -157,7 +157,7 @@ export class FlutterTemplateEngine {
     const data = {
       baseUrl: config.baseUrl,
       endpoints: backendAnalysis.entities.map(entity => ({
-        camelCase: this.toCamelCase(entity.name),
+        camelCaseName: this.toCamelCase(entity.name),  // ← VALOR YA CALCULADO
         path: `/api/${entity.tableName}`
       })),
       appName: config.appName,
@@ -199,7 +199,10 @@ export class FlutterTemplateEngine {
       className: entity.name,
       snakeCase: this.toSnakeCase(entity.name),
       attributes: entity.attributes.map(attr => ({
-        ...attr,
+        dartType: attr.dartType.replace(/\?/g, ''),  // Eliminar cualquier ? del dartType
+        isNullable: attr.isNullable || attr.isId,    // IDs siempre nullable
+        isId: attr.isId,
+        jsonName: attr.jsonName || attr.name,
         camelCase: this.toCamelCase(attr.name),
         isRequired: !attr.isNullable && !attr.isId
       }))

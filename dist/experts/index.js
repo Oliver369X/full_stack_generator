@@ -25,5 +25,8 @@ __exportStar(require("./expertDiagramEditor"), exports);
 __exportStar(require("./expertImageToSpringBoot"), exports);
 __exportStar(require("./expertBackendAnalyzer"), exports);
 __exportStar(require("./expertFlutterGenerator"), exports);
+__exportStar(require("./expertFlutterCodeFixer"), exports);
+__exportStar(require("./expertFlutterCodeFixerV2"), exports);
+__exportStar(require("./expertFlutterUIDesigner"), exports);
 __exportStar(require("./expertDBDesigner"), exports);
 __exportStar(require("./expertOrchestratorV2"), exports);

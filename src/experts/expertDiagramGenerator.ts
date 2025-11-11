@@ -91,7 +91,7 @@ RESPONDE SOLO CON EL JSON, SIN EXPLICACIONES ADICIONALES.`,
 
   async process(input: DiagramGeneratorInput): Promise<DiagramGeneratorOutput> {
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-    const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-pro';
     
     if (!GEMINI_API_KEY) {
       throw new Error('GEMINI_API_KEY no configurada');

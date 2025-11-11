@@ -17,6 +17,7 @@ router.post('/mermaid', ai_controller_1.convertMermaid); // Convertir a/desde Me
 router.post('/analyze-image', ai_controller_1.analyzeImageToBackend); // Analizar imagen y generar diagrama
 router.post('/edit-diagram', ai_controller_1.editDiagramWithAI); // Editar diagrama con IA
 router.post('/image-to-springboot', ai_controller_1.generateSpringBootFromImage); // Imagen directo a Spring Boot ZIP
-// ==================== ENDPOINT PRINCIPAL: PROYECTO COMPLETO ====================
+// ==================== ENDPOINTS PRINCIPALES ====================
 router.post('/generate-fullstack', ai_controller_1.generateFullProject); // Generar Backend + Frontend + Docker + README
+router.post('/generate-flutter-only', ai_controller_1.generateFlutterOnly); // Generar SOLO Flutter desde backend
 exports.default = router;

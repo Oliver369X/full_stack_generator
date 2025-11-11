@@ -155,7 +155,7 @@ exports.expertOrchestratorV2.analyzePlanAndIntent = async function (input) {
     if (GEMINI_API_KEY) {
         try {
             const genAI = new generative_ai_1.GoogleGenerativeAI(GEMINI_API_KEY);
-            const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash-latest' });
+            const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
             const prompt = `${exports.expertOrchestratorV2.systemPrompt}
 
 Usuario: "${input.query}"

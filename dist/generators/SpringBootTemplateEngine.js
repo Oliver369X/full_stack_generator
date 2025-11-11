@@ -108,6 +108,16 @@ class SpringBootTemplateEngine {
                 isRequired: true
             });
         }
+        // CRÍTICO: Si la clase SOLO tiene métodos (sin atributos), agregar atributo dummy
+        if (attributes.length <= 1) { // Solo ID o menos
+            console.warn(`⚠️  Clase ${umlClass.name} tiene pocos atributos, agregando campo 'nombre' automáticamente`);
+            attributes.push({
+                name: 'nombre',
+                type: 'String',
+                visibility: 'private',
+                isRequired: false
+            });
+        }
         return {
             className: umlClass.name,
             tableName: this.validateTableName(this.toSnakeCase(umlClass.name)),

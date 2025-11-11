@@ -566,7 +566,7 @@ export const expertBackendAnalyzer = createExpert({
   const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
   
   const model = genAI.getGenerativeModel({ 
-    model: 'gemini-1.5-flash-latest',
+    model: 'gemini-2.5-pro',
     generationConfig: {
       temperature: 0.1,
       maxOutputTokens: 8192,

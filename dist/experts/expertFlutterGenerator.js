@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.expertFlutterGenerator = void 0;
 const expertBase_1 = require("./expertBase");
 const expertBackendAnalyzer_1 = require("./expertBackendAnalyzer");
+const expertFlutterCodeFixerV2_1 = require("./expertFlutterCodeFixerV2");
 const FlutterTemplateEngine_1 = require("../generators/FlutterTemplateEngine");
 const fs_extra_1 = __importDefault(require("fs-extra"));
 const path_1 = __importDefault(require("path"));
@@ -50,9 +51,7 @@ La aplicación Flutter resultante es completamente funcional y puede comunicarse
             await fs_extra_1.default.emptyDir(tempDir);
             await fs_extra_1.default.copy(baseTemplatePath, tempDir);
             console.log(`✅ Plantilla base copiada a ${tempDir}`);
-            // 3. Generar archivos dinámicos (modelos, servicios, pantallas)
-            console.log('⚙️  Paso 3/5: Generando código Flutter...');
-            const templateEngine = new FlutterTemplateEngine_1.FlutterTemplateEngine();
+            // 3. Preparar configuración
             const config = {
                 projectName: input.config?.projectName || backendAnalysis.projectName.toLowerCase().replace(/[^a-z0-9_]/g, '_'),
                 appName: input.config?.appName || backendAnalysis.projectName,
@@ -60,20 +59,48 @@ La aplicación Flutter resultante es completamente funcional y puede comunicarse
                 includeAuth: input.config?.includeAuth !== undefined ? input.config.includeAuth : backendAnalysis.hasAuth,
                 packageName: input.config?.packageName || backendAnalysis.packageName.replace(/\./g, '_')
             };
+            // 3.5 Agregar soporte WEB automáticamente
+            console.log('🌐 Paso 3.5/5: Agregando soporte web a Flutter...');
+            await addWebSupport(tempDir, config.projectName);
+            console.log(`✅ Soporte web agregado`);
+            // 4. Generar archivos dinámicos (modelos, servicios, pantallas)
+            console.log('⚙️  Paso 4/5: Generando código Flutter...');
+            const templateEngine = new FlutterTemplateEngine_1.FlutterTemplateEngine();
             const generatedFiles = await templateEngine.generateProject(backendAnalysis, config);
             console.log(`✅ ${generatedFiles.length} archivos generados`);
-            // 4. Escribir archivos generados
-            console.log('💾 Paso 4/5: Escribiendo archivos...');
+            // 5. Escribir archivos generados
+            console.log('💾 Paso 5/5: Escribiendo archivos...');
             for (const file of generatedFiles) {
                 const filePath = path_1.default.join(tempDir, file.path);
                 await fs_extra_1.default.ensureDir(path_1.default.dirname(filePath));
                 await fs_extra_1.default.writeFile(filePath, file.content);
                 console.log(`   ✓ ${file.path}`);
             }
-            // 5. Actualizar nombres de paquete en archivos Android/iOS si es necesario
+            // 6. Actualizar nombres de paquete en archivos Android/iOS si es necesario
             await updateProjectNames(tempDir, config.projectName, config.packageName);
-            // 6. Empaquetar en ZIP
-            console.log('📦 Paso 5/5: Empaquetando aplicación Flutter...');
+            // 6.5. CORRECCIÓN EXHAUSTIVA CON IA (2 PASADAS)
+            console.log('🤖 Paso 6.5/7: Corrigiendo código Flutter (2 pasadas exhaustivas)...');
+            try {
+                const fixResult = await expertFlutterCodeFixerV2_1.expertFlutterCodeFixerV2.process({
+                    flutterProjectPath: tempDir
+                });
+                console.log(`\n📊 RESULTADO DE CORRECCIÓN:`);
+                console.log(`   - Archivos corregidos: ${fixResult.fixedFiles.length}`);
+                console.log(`   - Total de fixes: ${fixResult.totalFixes}`);
+                console.log(`   - Errores restantes: ${fixResult.errors.length}`);
+                if (fixResult.success) {
+                    console.log(`   ✅ Estado: PROYECTO SIN ERRORES\n`);
+                }
+                else {
+                    console.log(`   ⚠️  Estado: Correcciones aplicadas, puede haber warnings menores\n`);
+                }
+            }
+            catch (fixError) {
+                console.error(`❌ Error ejecutando Flutter Code Fixer V2:`, fixError.message);
+                // Continuar de todos modos
+            }
+            // 7. Empaquetar en ZIP
+            console.log('📦 Paso 7/7: Empaquetando aplicación Flutter...');
             const zipBuffer = await createFlutterZip(tempDir);
             console.log(`✅ Aplicación Flutter generada exitosamente (${(zipBuffer.length / 1024 / 1024).toFixed(2)} MB)`);
             console.log(`📊 Resumen:`);
@@ -105,6 +132,88 @@ La aplicación Flutter resultante es completamente funcional y puede comunicarse
         }
     }
 });
+/**
+ * Agrega soporte WEB al proyecto Flutter
+ */
+async function addWebSupport(projectDir, projectName) {
+    try {
+        const webDir = path_1.default.join(projectDir, 'web');
+        await fs_extra_1.default.ensureDir(webDir);
+        // index.html
+        const indexHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Aplicación Flutter Web generada automáticamente">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="${projectName}">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <title>${projectName}</title>
+  <link rel="manifest" href="manifest.json">
+  <script>
+    var serviceWorkerVersion = null;
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</head>
+<body>
+  <script>
+    window.addEventListener('load', function(ev) {
+      _flutter.loader.loadEntrypoint({
+        serviceWorker: {
+          serviceWorkerVersion: serviceWorkerVersion,
+        },
+        onEntrypointLoaded: function(engineInitializer) {
+          engineInitializer.initializeEngine().then(function(appRunner) {
+            appRunner.runApp();
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>`;
+        await fs_extra_1.default.writeFile(path_1.default.join(webDir, 'index.html'), indexHtml);
+        // manifest.json
+        const manifest = {
+            "name": projectName,
+            "short_name": projectName,
+            "start_url": ".",
+            "display": "standalone",
+            "background_color": "#0175C2",
+            "theme_color": "#0175C2",
+            "description": "Aplicación Flutter Web",
+            "orientation": "portrait-primary",
+            "prefer_related_applications": false,
+            "icons": [
+                {
+                    "src": "icons/Icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                },
+                {
+                    "src": "icons/Icon-512.png",
+                    "sizes": "512x512",
+                    "type": "image/png"
+                }
+            ]
+        };
+        await fs_extra_1.default.writeFile(path_1.default.join(webDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+        // favicon.png (placeholder simple)
+        const faviconBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        await fs_extra_1.default.writeFile(path_1.default.join(webDir, 'favicon.png'), Buffer.from(faviconBase64, 'base64'));
+        console.log('   ✓ web/index.html creado');
+        console.log('   ✓ web/manifest.json creado');
+        console.log('   ✓ web/favicon.png creado');
+    }
+    catch (error) {
+        console.warn('⚠️  Error agregando soporte web:', error);
+        // No lanzar error, no es crítico
+    }
+}
 /**
  * Actualiza nombres de paquete y proyecto en archivos de configuración
  */

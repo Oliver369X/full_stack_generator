@@ -390,15 +390,17 @@ export const generateFullProject = async (req: Request, res: Response) => {
 
     // 2. Generar Backend Spring Boot con PLANTILLAS
     console.log('⚙️  Paso 2/6: Generando Backend Spring Boot...');
+    const backendConfig = {
+      packageName: config?.packageName || 'com.example.app',
+      projectName: sanitizedProjectName,
+      databaseType: config?.databaseType || 'postgresql', // ← CAMBIADO: PostgreSQL por defecto
+      includeSwagger: config?.includeSwagger !== false, // ← CAMBIADO: Swagger por defecto
+      includeSecurity: config?.includeSecurity || false
+    };
+    
     const backendZip = await expertSpringBootTemplate.process({
       umlDiagram: parsedDiagram,
-      config: {
-        packageName: config?.packageName || 'com.example.app',
-        projectName: sanitizedProjectName,
-        databaseType: config?.databaseType || 'h2',
-        includeSwagger: config?.includeSwagger || false,
-        includeSecurity: config?.includeSecurity || false
-      }
+      config: backendConfig
     });
 
     if (!(backendZip instanceof Buffer)) {
@@ -483,18 +485,30 @@ export const generateFullProject = async (req: Request, res: Response) => {
 
     // 4. Generar archivos Docker
     console.log('🐳 Paso 4/6: Generando archivos Docker...');
-    const dockerFiles = generateDockerFiles(sanitizedProjectName);
+    const dockerFiles = generateDockerFiles(sanitizedProjectName, backendConfig.databaseType);
 
     // 5. Generar README.md
     console.log('📝 Paso 5/6: Generando README.md...');
     const readme = generateREADME(parsedDiagram, {
       ...config,
+      ...backendConfig,
       projectName: sanitizedProjectName
     });
 
+    // 5.5. Generar Postman Collection
+    console.log('📮 Paso 5.5/6: Generando Postman Collection...');
+    const postmanCollection = generatePostmanCollection(parsedDiagram, sanitizedProjectName, backendConfig);
+
     // 6. Empaquetar todo en un solo ZIP
     console.log('📦 Paso 6/6: Empaquetando proyecto completo...');
-    const finalZip = await packageFullProject(backendZip, frontendZip, dockerFiles, readme, sanitizedProjectName);
+    const finalZip = await packageFullProject(
+      backendZip, 
+      frontendZip, 
+      dockerFiles, 
+      readme, 
+      postmanCollection,
+      sanitizedProjectName
+    );
 
     const duration = ((Date.now() - startTime) / 1000).toFixed(2);
     console.log(`✅ ===== PROYECTO COMPLETO GENERADO EN ${duration}s =====`);
@@ -564,9 +578,315 @@ export const generateFlutterOnly = async (req: Request, res: Response) => {
 };
 
 /**
- * Genera archivos Docker y docker-compose.yml
+ * Genera archivo Postman Collection con todos los endpoints
  */
-function generateDockerFiles(projectName: string) {
+function generatePostmanCollection(diagram: any, projectName: string, config: any) {
+  const collection: any = {
+    info: {
+      name: `${projectName} API`,
+      description: `Colección de endpoints generados automáticamente para ${projectName}`,
+      schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    variable: [
+      {
+        key: "baseUrl",
+        value: "http://localhost:8080",
+        type: "string"
+      },
+      {
+        key: "authToken",
+        value: "",
+        type: "string"
+      }
+    ],
+    item: []
+  };
+
+  // Generar endpoints para cada clase
+  for (const cls of diagram.classes) {
+    const entityName = cls.name.toLowerCase();
+    const entityPlural = `${entityName}s`;
+    
+    const folderItems = [
+      // GET ALL
+      {
+        name: `Get All ${cls.name}s`,
+        request: {
+          method: "GET",
+          header: [],
+          url: {
+            raw: "{{baseUrl}}/api/" + entityPlural,
+            host: ["{{baseUrl}}"],
+            path: ["api", entityPlural]
+          },
+          description: `Obtiene la lista completa de ${cls.name}s`
+        },
+        response: []
+      },
+      // GET BY ID
+      {
+        name: `Get ${cls.name} by ID`,
+        request: {
+          method: "GET",
+          header: [],
+          url: {
+            raw: "{{baseUrl}}/api/" + entityPlural + "/1",
+            host: ["{{baseUrl}}"],
+            path: ["api", entityPlural, "1"]
+          },
+          description: `Obtiene un ${cls.name} específico por ID`
+        },
+        response: []
+      },
+      // CREATE
+      {
+        name: `Create ${cls.name}`,
+        request: {
+          method: "POST",
+          header: [
+            {
+              key: "Content-Type",
+              value: "application/json"
+            }
+          ],
+          body: {
+            mode: "raw",
+            raw: JSON.stringify(generateSampleBody(cls), null, 2)
+          },
+          url: {
+            raw: "{{baseUrl}}/api/" + entityPlural,
+            host: ["{{baseUrl}}"],
+            path: ["api", entityPlural]
+          },
+          description: `Crea un nuevo ${cls.name}`
+        },
+        response: []
+      },
+      // UPDATE
+      {
+        name: `Update ${cls.name}`,
+        request: {
+          method: "PUT",
+          header: [
+            {
+              key: "Content-Type",
+              value: "application/json"
+            }
+          ],
+          body: {
+            mode: "raw",
+            raw: JSON.stringify(generateSampleBody(cls, true), null, 2)
+          },
+          url: {
+            raw: "{{baseUrl}}/api/" + entityPlural + "/1",
+            host: ["{{baseUrl}}"],
+            path: ["api", entityPlural, "1"]
+          },
+          description: `Actualiza un ${cls.name} existente`
+        },
+        response: []
+      },
+      // DELETE
+      {
+        name: `Delete ${cls.name}`,
+        request: {
+          method: "DELETE",
+          header: [],
+          url: {
+            raw: "{{baseUrl}}/api/" + entityPlural + "/1",
+            host: ["{{baseUrl}}"],
+            path: ["api", entityPlural, "1"]
+          },
+          description: `Elimina un ${cls.name} por ID`
+        },
+        response: []
+      }
+    ];
+
+    // Si incluye seguridad, agregar endpoints de autenticación
+    if (config.includeSecurity && cls.name.toLowerCase() === 'user') {
+      folderItems.unshift(
+        {
+          name: "Login",
+          request: {
+            method: "POST",
+            header: [
+              {
+                key: "Content-Type",
+                value: "application/json"
+              }
+            ],
+            body: {
+              mode: "raw",
+              raw: JSON.stringify({
+                username: "admin",
+                password: "admin123"
+              }, null, 2)
+            },
+            url: {
+              raw: "{{baseUrl}}/api/auth/login",
+              host: ["{{baseUrl}}"],
+              path: ["api", "auth", "login"]
+            },
+            description: "Autenticación de usuario"
+          },
+          response: []
+        },
+        {
+          name: "Register",
+          request: {
+            method: "POST",
+            header: [
+              {
+                key: "Content-Type",
+                value: "application/json"
+              }
+            ],
+            body: {
+              mode: "raw",
+              raw: JSON.stringify(generateSampleBody(cls), null, 2)
+            },
+            url: {
+              raw: "{{baseUrl}}/api/auth/register",
+              host: ["{{baseUrl}}"],
+              path: ["api", "auth", "register"]
+            },
+            description: "Registro de nuevo usuario"
+          },
+          response: []
+        }
+      );
+    }
+
+    collection.item.push({
+      name: cls.name,
+      item: folderItems
+    });
+  }
+
+  // Agregar carpeta de Health Check
+  collection.item.push({
+    name: "Health & Monitoring",
+    item: [
+      {
+        name: "Health Check",
+        request: {
+          method: "GET",
+          header: [],
+          url: {
+            raw: "{{baseUrl}}/actuator/health",
+            host: ["{{baseUrl}}"],
+            path: ["actuator", "health"]
+          },
+          description: "Verifica el estado del servicio"
+        },
+        response: []
+      },
+      {
+        name: "API Info",
+        request: {
+          method: "GET",
+          header: [],
+          url: {
+            raw: "{{baseUrl}}/actuator/info",
+            host: ["{{baseUrl}}"],
+            path: ["actuator", "info"]
+          },
+          description: "Información del API"
+        },
+        response: []
+      }
+    ]
+  });
+
+  // Si tiene Swagger habilitado
+  if (config.includeSwagger) {
+    collection.item.push({
+      name: "Documentation",
+      item: [
+        {
+          name: "Swagger UI",
+          request: {
+            method: "GET",
+            header: [],
+            url: {
+              raw: "{{baseUrl}}/swagger-ui.html",
+              host: ["{{baseUrl}}"],
+              path: ["swagger-ui.html"]
+            },
+            description: "Documentación Swagger UI"
+          },
+          response: []
+        },
+        {
+          name: "OpenAPI JSON",
+          request: {
+            method: "GET",
+            header: [],
+            url: {
+              raw: "{{baseUrl}}/v3/api-docs",
+              host: ["{{baseUrl}}"],
+              path: ["v3", "api-docs"]
+            },
+            description: "Especificación OpenAPI en JSON"
+          },
+          response: []
+        }
+      ]
+    });
+  }
+
+  return JSON.stringify(collection, null, 2);
+}
+
+/**
+ * Genera un cuerpo de ejemplo para un request basado en los atributos de la clase
+ */
+function generateSampleBody(cls: any, includeId: boolean = false): any {
+  const body: any = {};
+  
+  for (const attr of cls.attributes) {
+    if (attr.name.toLowerCase() === 'id' && !includeId) {
+      continue; // Saltar ID en creación
+    }
+    
+    // Generar valor de ejemplo según el tipo
+    const attrType = attr.type.toLowerCase();
+    
+    if (attrType.includes('string')) {
+      if (attr.name.toLowerCase().includes('email')) {
+        body[attr.name] = 'ejemplo@email.com';
+      } else if (attr.name.toLowerCase().includes('password') || attr.name.toLowerCase().includes('contraseña')) {
+        body[attr.name] = 'password123';
+      } else if (attr.name.toLowerCase().includes('phone') || attr.name.toLowerCase().includes('telefono')) {
+        body[attr.name] = '+591 12345678';
+      } else {
+        body[attr.name] = `Ejemplo ${attr.name}`;
+      }
+    } else if (attrType.includes('int') || attrType.includes('long')) {
+      if (attr.name.toLowerCase() === 'id') {
+        body[attr.name] = 1;
+      } else {
+        body[attr.name] = 100;
+      }
+    } else if (attrType.includes('double') || attrType.includes('float') || attrType.includes('decimal')) {
+      body[attr.name] = 99.99;
+    } else if (attrType.includes('bool')) {
+      body[attr.name] = true;
+    } else if (attrType.includes('date') || attrType.includes('time')) {
+      body[attr.name] = new Date().toISOString();
+    } else {
+      body[attr.name] = `Valor de ejemplo`;
+    }
+  }
+  
+  return body;
+}
+
+/**
+ * Genera archivos Docker y docker-compose.yml CON POSTGRESQL
+ */
+function generateDockerFiles(projectName: string, databaseType: string = 'postgresql') {
   const backendDockerfile = `# Dockerfile para Backend Spring Boot
 FROM maven:3.9-eclipse-temurin-17-alpine AS build
 WORKDIR /app
@@ -593,9 +913,30 @@ COPY --from=build /app/build/web /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]`;
 
+  // Docker Compose con PostgreSQL
   const dockerCompose = `version: '3.8'
 
 services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ${projectName.toLowerCase()}_postgres
+    environment:
+      POSTGRES_DB: ${projectName.toLowerCase()}
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: .
@@ -605,9 +946,15 @@ services:
       - "8080:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - SPRING_DATASOURCE_URL=jdbc:h2:mem:testdb
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${projectName.toLowerCase()}
+      - SPRING_DATASOURCE_USERNAME=admin
+      - SPRING_DATASOURCE_PASSWORD=admin123
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
     networks:
       - app-network
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -617,11 +964,17 @@ services:
     container_name: ${projectName.toLowerCase()}_frontend
     ports:
       - "80:80"
+    environment:
+      - API_URL=http://backend:8080
     depends_on:
       - backend
     networks:
       - app-network
     restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
 
 networks:
   app-network:
@@ -654,18 +1007,24 @@ ${projectName}/
 │   │   ├── main/java/      # Código fuente
 │   │   └── test/java/      # Tests
 │   ├── pom.xml             # Dependencias Maven
-│   └── README.md           # Documentación del backend
+│   ├── mvnw                # Maven Wrapper (Linux/Mac)
+│   ├── mvnw.cmd            # Maven Wrapper (Windows)
+│   └── .mvn/               # Maven Wrapper config
 ├── frontend/               # Frontend Flutter
 │   ├── lib/
 │   │   ├── models/         # Modelos Dart
 │   │   ├── services/       # Servicios API
 │   │   ├── screens/        # Pantallas
 │   │   └── main.dart       # Punto de entrada
+│   ├── android/            # Configuración Android
 │   ├── pubspec.yaml        # Dependencias Flutter
 │   └── README.md           # Documentación del frontend
-├── docker-compose.yml      # Docker Compose para despliegue
+├── docker-compose.yml      # Docker Compose con PostgreSQL
 ├── Dockerfile.backend      # Dockerfile del backend
 ├── Dockerfile.frontend     # Dockerfile del frontend
+├── postman_collection.json # 📮 Colección de Postman
+├── START.sh                # Script de inicio (Linux/Mac)
+├── START.bat               # Script de inicio (Windows)
 └── README.md               # Este archivo
 \`\`\`
 
@@ -673,47 +1032,87 @@ ${projectName}/
 
 ### Backend (Spring Boot)
 - **Framework**: Spring Boot 3.x
-- **Base de Datos**: ${config?.databaseType || 'H2 (en memoria)'}
+- **Base de Datos**: ${config?.databaseType || 'PostgreSQL'}
 - **Entidades**: ${diagram.classes?.length || 0} entidades JPA
 - **API REST**: Endpoints CRUD completos
+- **Documentación**: Swagger UI (${config?.includeSwagger ? 'Habilitado' : 'Disponible'})
 ${hasAuth ? '- **Seguridad**: Spring Security con JWT' : ''}
 
 ### Frontend (Flutter)
 - **Framework**: Flutter 3.x
-- **Comunicación**: Dio (HTTP client)
+- **Comunicación**: HTTP client integrado
 - **Pantallas**: CRUD completas para cada entidad
 - **Navegación**: Rutas nombradas
 
+### Base de Datos
+- **Motor**: PostgreSQL 15
+- **Usuario**: admin
+- **Password**: admin123
+- **Puerto**: 5432
+- **Nombre DB**: ${projectName.toLowerCase()}
+
 ## 🚀 Inicio Rápido
 
-### Opción 1: Con Docker (Recomendado)
+### Opción 1: Con Docker (Recomendado) 🐳
+
+Esta opción levanta **automáticamente** PostgreSQL + Backend + Frontend:
 
 \`\`\`bash
 # 1. Levantar todos los servicios
 docker-compose up --build
 
-# 2. Acceder a:
-# - Backend: http://localhost:8080
-# - Frontend: http://localhost
+# 2. Esperar a que todos los servicios estén listos (2-3 minutos)
+
+# 3. Acceder a:
+# - Backend API: http://localhost:8080
+# - Frontend Web: http://localhost
+# - PostgreSQL: localhost:5432
+# - Swagger UI: http://localhost:8080/swagger-ui.html
 \`\`\`
 
-### Opción 2: Manual
+Para detener:
+\`\`\`bash
+docker-compose down
+\`\`\`
 
-#### Backend
+Para detener y eliminar datos:
+\`\`\`bash
+docker-compose down -v
+\`\`\`
+
+---
+
+### Opción 2: Manual (Desarrollo)
+
+#### 1. Iniciar PostgreSQL
+
+\`\`\`bash
+# Con Docker (recomendado):
+docker-compose up postgres
+
+# O instalar PostgreSQL localmente y crear la base de datos:
+createdb ${projectName.toLowerCase()}
+\`\`\`
+
+#### 2. Backend
 
 \`\`\`bash
 cd backend
 
+# Dar permisos a Maven Wrapper (Linux/Mac)
+chmod +x mvnw
+
 # Compilar y ejecutar
 ./mvnw spring-boot:run
 
-# O con Maven instalado
-mvn spring-boot:run
+# En Windows:
+mvnw.cmd spring-boot:run
 
 # Swagger UI: http://localhost:8080/swagger-ui.html
+# API Docs: http://localhost:8080/v3/api-docs
 \`\`\`
 
-#### Frontend
+#### 3. Frontend
 
 \`\`\`bash
 cd frontend
@@ -727,6 +1126,48 @@ flutter run -d chrome
 # O ejecutar en dispositivo móvil
 flutter run
 \`\`\`
+
+---
+
+### Opción 3: Scripts de Inicio Automático
+
+#### Linux/Mac:
+\`\`\`bash
+chmod +x START.sh
+./START.sh
+\`\`\`
+
+#### Windows:
+\`\`\`bash
+START.bat
+\`\`\`
+
+## 📮 Probar API con Postman
+
+El proyecto incluye una colección de Postman lista para usar:
+
+\`\`\`bash
+# 1. Importar en Postman
+# - Abrir Postman
+# - Click en "Import"
+# - Seleccionar el archivo: postman_collection.json
+
+# 2. Configurar variables (opcional)
+# - baseUrl: http://localhost:8080 (ya configurado)
+# - authToken: (se llenará automáticamente al hacer login)
+
+# 3. Probar endpoints
+# - Carpeta por cada entidad
+# - GET, POST, PUT, DELETE para cada una
+# - Ejemplos de body incluidos
+\`\`\`
+
+La colección incluye:
+- ✅ Todos los endpoints CRUD
+- ✅ Ejemplos de request body
+- ✅ Health checks
+- ✅ Documentación Swagger
+${hasAuth ? '- ✅ Endpoints de autenticación (Login/Register)' : ''}
 
 ## 📡 Endpoints API
 
@@ -743,6 +1184,15 @@ ${diagram.classes?.map((cls: any) => {
 - \`DELETE /api/${entityName}s/{id}\` - Eliminar
 `;
 }).join('') || ''}
+
+### Monitoreo y Salud
+- \`GET /actuator/health\` - Estado del servicio
+- \`GET /actuator/info\` - Información del API
+${config?.includeSwagger ? `
+### Documentación
+- \`GET /swagger-ui.html\` - Swagger UI interactivo
+- \`GET /v3/api-docs\` - OpenAPI Specification JSON
+` : ''}
 
 ## 🧪 Testing
 
@@ -819,13 +1269,14 @@ Para problemas o consultas, revisa:
 }
 
 /**
- * Empaqueta backend, frontend, docker files y README en un solo ZIP
+ * Empaqueta backend, frontend, docker files, README y Postman en un solo ZIP
  */
 async function packageFullProject(
   backendZip: Buffer,
   frontendZip: Buffer,
   dockerFiles: Record<string, string>,
   readme: string,
+  postmanCollection: string,
   projectName: string
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -862,7 +1313,10 @@ async function packageFullProject(
     // Añadir README
     archive.append(readme, { name: 'README.md' });
 
-    // Añadir script de inicio rápido
+    // Añadir Postman Collection
+    archive.append(postmanCollection, { name: 'postman_collection.json' });
+
+    // Añadir script de inicio mejorado
     const startScript = `#!/bin/bash
 echo "🚀 Iniciando ${projectName}..."
 echo ""
@@ -870,12 +1324,33 @@ echo "Opción 1: Docker (Recomendado)"
 echo "  docker-compose up --build"
 echo ""
 echo "Opción 2: Manual"
-echo "  Terminal 1: cd backend && ./mvnw spring-boot:run"
-echo "  Terminal 2: cd frontend && flutter run -d chrome"
+echo "  Terminal 1: cd backend && chmod +x mvnw && ./mvnw spring-boot:run"
+echo "  Terminal 2: cd frontend && flutter pub get && flutter run -d chrome"
+echo ""
+echo "📮 Postman Collection disponible en: postman_collection.json"
+echo "   Impórtala en Postman para probar los endpoints"
 echo ""
 read -p "Presiona Enter para continuar..."
 `;
     archive.append(startScript, { name: 'START.sh', mode: 0o755 });
+
+    // Añadir script para Windows
+    const startScriptWin = `@echo off
+echo 🚀 Iniciando ${projectName}...
+echo.
+echo Opción 1: Docker (Recomendado)
+echo   docker-compose up --build
+echo.
+echo Opción 2: Manual
+echo   Terminal 1: cd backend ^&^& mvnw.cmd spring-boot:run
+echo   Terminal 2: cd frontend ^&^& flutter pub get ^&^& flutter run -d chrome
+echo.
+echo 📮 Postman Collection disponible en: postman_collection.json
+echo    Impórtala en Postman para probar los endpoints
+echo.
+pause
+`;
+    archive.append(startScriptWin, { name: 'START.bat' });
 
     archive.finalize();
   });

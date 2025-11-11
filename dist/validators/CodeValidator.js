@@ -349,7 +349,7 @@ class CodeValidator {
             return null;
         try {
             const genAI = new generative_ai_1.GoogleGenerativeAI(GEMINI_API_KEY);
-            const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash-latest' });
+            const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
             const prompt = `Corrige este error de compilación:
 
 **Archivo**: ${filePath}

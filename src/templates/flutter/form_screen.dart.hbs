@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/{{snakeCase}}.dart';
-import '../services/{{snakeCase}}_service.dart';
+import '../models/{{this.snakeCase}}.dart';
+import '../services/{{this.snakeCase}}_service.dart';
 import '../services/api_service.dart';
 
 class {{className}}Screen extends StatefulWidget {
@@ -14,18 +14,18 @@ class {{className}}Screen extends StatefulWidget {
 
 class _{{className}}ScreenState extends State<{{className}}Screen> {
   final _formKey = GlobalKey<FormState>();
-  final {{className}}Service _service = {{className}}Service(ApiService());
+  final {{modelClassName}}Service _service = {{modelClassName}}Service(ApiService());
   bool _isLoading = false;
 
   {{#each attributes}}
-  {{#if (eq inputType 'text')}}
-  final TextEditingController _{{camelCase}}Controller = TextEditingController();
-  {{else if (eq inputType 'number')}}
-  final TextEditingController _{{camelCase}}Controller = TextEditingController();
-  {{else if (eq inputType 'checkbox')}}
-  bool _{{camelCase}} = false;
-  {{else if (eq inputType 'date')}}
-  DateTime? _{{camelCase}};
+  {{#if (eq this.inputType 'text')}}
+  final TextEditingController _{{this.camelCase}}Controller = TextEditingController();
+  {{else if (eq this.inputType 'number')}}
+  final TextEditingController _{{this.camelCase}}Controller = TextEditingController();
+  {{else if (eq this.inputType 'checkbox')}}
+  bool _{{this.camelCase}} = false;
+  {{else if (eq this.inputType 'date')}}
+  DateTime? _{{this.camelCase}};
   {{/if}}
   {{/each}}
 
@@ -39,14 +39,14 @@ class _{{className}}ScreenState extends State<{{className}}Screen> {
 
   void _loadData() {
     {{#each attributes}}
-    {{#if (eq inputType 'text')}}
-    _{{camelCase}}Controller.text = widget.item!.{{camelCase}}?.toString() ?? '';
-    {{else if (eq inputType 'number')}}
-    _{{camelCase}}Controller.text = widget.item!.{{camelCase}}?.toString() ?? '';
-    {{else if (eq inputType 'checkbox')}}
-    _{{camelCase}} = widget.item!.{{camelCase}} ?? false;
-    {{else if (eq inputType 'date')}}
-    _{{camelCase}} = widget.item!.{{camelCase}};
+    {{#if (eq this.inputType 'text')}}
+    _{{this.camelCase}}Controller.text = widget.item!.{{this.camelCase}}?.toString() ?? '';
+    {{else if (eq this.inputType 'number')}}
+    _{{this.camelCase}}Controller.text = widget.item!.{{this.camelCase}}?.toString() ?? '';
+    {{else if (eq this.inputType 'checkbox')}}
+    _{{this.camelCase}} = widget.item!.{{this.camelCase}} ?? false;
+    {{else if (eq this.inputType 'date')}}
+    _{{this.camelCase}} = widget.item!.{{this.camelCase}};
     {{/if}}
     {{/each}}
   }
@@ -54,10 +54,10 @@ class _{{className}}ScreenState extends State<{{className}}Screen> {
   @override
   void dispose() {
     {{#each attributes}}
-    {{#if (eq inputType 'text')}}
-    _{{camelCase}}Controller.dispose();
-    {{else if (eq inputType 'number')}}
-    _{{camelCase}}Controller.dispose();
+    {{#if (eq this.inputType 'text')}}
+    _{{this.camelCase}}Controller.dispose();
+    {{else if (eq this.inputType 'number')}}
+    _{{this.camelCase}}Controller.dispose();
     {{/if}}
     {{/each}}
     super.dispose();
@@ -76,14 +76,14 @@ class _{{className}}ScreenState extends State<{{className}}Screen> {
       final item = {{modelClassName}}(
         {{idField}}: widget.item?.{{idField}},
         {{#each attributes}}
-        {{#if (eq inputType 'text')}}
-        {{camelCase}}: _{{camelCase}}Controller.text{{#if isRequired}}{{else}}.isEmpty ? null : _{{camelCase}}Controller.text{{/if}},
-        {{else if (eq inputType 'number')}}
-        {{camelCase}}: {{#if (eq dartType 'int')}}int.tryParse(_{{camelCase}}Controller.text){{else if (eq dartType 'double')}}double.tryParse(_{{camelCase}}Controller.text){{/if}},
-        {{else if (eq inputType 'checkbox')}}
-        {{camelCase}}: _{{camelCase}},
-        {{else if (eq inputType 'date')}}
-        {{camelCase}}: _{{camelCase}},
+        {{#if (eq this.inputType 'text')}}
+        {{this.camelCase}}: _{{this.camelCase}}Controller.text{{#if this.isRequired}}{{else}}.isEmpty ? null : _{{this.camelCase}}Controller.text{{/if}},
+        {{else if (eq this.inputType 'number')}}
+        {{this.camelCase}}: {{#if (eq this.dartType 'int')}}int.tryParse(_{{this.camelCase}}Controller.text){{else if (eq this.dartType 'double')}}double.tryParse(_{{this.camelCase}}Controller.text){{/if}},
+        {{else if (eq this.inputType 'checkbox')}}
+        {{this.camelCase}}: _{{this.camelCase}},
+        {{else if (eq this.inputType 'date')}}
+        {{this.camelCase}}: _{{this.camelCase}},
         {{/if}}
         {{/each}}
       );
@@ -138,41 +138,41 @@ class _{{className}}ScreenState extends State<{{className}}Screen> {
                 child: Column(
                   children: [
                     {{#each attributes}}
-                    {{#if (eq inputType 'text')}}
+                    {{#if (eq this.inputType 'text')}}
                     TextFormField(
-                      controller: _{{camelCase}}Controller,
+                      controller: _{{this.camelCase}}Controller,
                       decoration: const InputDecoration(
-                        labelText: '{{label}}',
+                        labelText: '{{this.label}}',
                         border: OutlineInputBorder(),
                       ),
-                      {{#if isRequired}}
+                      {{#if this.isRequired}}
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Por favor ingrese {{label}}';
+                          return 'Por favor ingrese {{this.label}}';
                         }
                         return null;
                       },
                       {{/if}}
                     ),
                     const SizedBox(height: 16),
-                    {{else if (eq inputType 'number')}}
+                    {{else if (eq this.inputType 'number')}}
                     TextFormField(
-                      controller: _{{camelCase}}Controller,
+                      controller: _{{this.camelCase}}Controller,
                       decoration: const InputDecoration(
-                        labelText: '{{label}}',
+                        labelText: '{{this.label}}',
                         border: OutlineInputBorder(),
                       ),
                       keyboardType: TextInputType.number,
-                      {{#if isRequired}}
+                      {{#if this.isRequired}}
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Por favor ingrese {{label}}';
+                          return 'Por favor ingrese {{this.label}}';
                         }
-                        {{#if (eq dartType 'int')}}
+                        {{#if (eq this.dartType 'int')}}
                         if (int.tryParse(value) == null) {
                           return 'Por favor ingrese un número válido';
                         }
-                        {{else if (eq dartType 'double')}}
+                        {{else if (eq this.dartType 'double')}}
                         if (double.tryParse(value) == null) {
                           return 'Por favor ingrese un número válido';
                         }
@@ -182,34 +182,34 @@ class _{{className}}ScreenState extends State<{{className}}Screen> {
                       {{/if}}
                     ),
                     const SizedBox(height: 16),
-                    {{else if (eq inputType 'checkbox')}}
+                    {{else if (eq this.inputType 'checkbox')}}
                     SwitchListTile(
-                      title: const Text('{{label}}'),
-                      value: _{{camelCase}},
+                      title: const Text('{{this.label}}'),
+                      value: _{{this.camelCase}},
                       onChanged: (value) {
                         setState(() {
-                          _{{camelCase}} = value;
+                          _{{this.camelCase}} = value;
                         });
                       },
                     ),
                     const SizedBox(height: 16),
-                    {{else if (eq inputType 'date')}}
+                    {{else if (eq this.inputType 'date')}}
                     ListTile(
-                      title: const Text('{{label}}'),
-                      subtitle: Text(_{{camelCase}} != null 
-                          ? '${_{{camelCase}}!.day}/${_{{camelCase}}!.month}/${_{{camelCase}}!.year}'
+                      title: const Text('{{this.label}}'),
+                      subtitle: Text(_{{this.camelCase}} != null 
+                          ? '${_{{this.camelCase}}!.day}/${_{{this.camelCase}}!.month}/${_{{this.camelCase}}!.year}'
                           : 'No seleccionado'),
                       trailing: const Icon(Icons.calendar_today),
                       onTap: () async {
                         final date = await showDatePicker(
                           context: context,
-                          initialDate: _{{camelCase}} ?? DateTime.now(),
+                          initialDate: _{{this.camelCase}} ?? DateTime.now(),
                           firstDate: DateTime(2000),
                           lastDate: DateTime(2100),
                         );
                         if (date != null) {
                           setState(() {
-                            _{{camelCase}} = date;
+                            _{{this.camelCase}} = date;
                           });
                         }
                       },
